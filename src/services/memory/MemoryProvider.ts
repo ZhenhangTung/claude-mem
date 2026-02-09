@@ -121,7 +121,7 @@ export interface SearchProvider {
   initialize(): Promise<void>;
 
   /** Close the search provider */
-  close(): void;
+  close(): Promise<void>;
 
   /** Search observations with filters (no text query - use vector search for that) */
   searchObservations(query: string | undefined, options?: SearchOptions): ObservationSearchResult[];

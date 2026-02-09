@@ -30,6 +30,7 @@ import type {
 } from '../sqlite/types.js';
 import type { ObservationRecord, UserPromptRecord, LatestPromptResult } from '../../types/database.js';
 import { logger } from '../../utils/logger.js';
+import { hashCode } from './utils.js';
 
 /**
  * mem0 memory provider.
@@ -111,7 +112,7 @@ export class Mem0Provider implements MemoryProvider, SearchProvider {
 
   createSession(contentSessionId: string, project: string, userPrompt: string): number {
     const timestamp = Date.now();
-    const id = Math.abs(this.hashCode(contentSessionId));
+    const id = hashCode(contentSessionId);
 
     // Store session start as a memory
     this.request('POST', '/v1/memories/', {
@@ -157,7 +158,7 @@ export class Mem0Provider implements MemoryProvider, SearchProvider {
     overrideTimestampEpoch?: number
   ): StoreObservationResult {
     const timestamp = overrideTimestampEpoch ?? Date.now();
-    const id = Math.abs(this.hashCode(`${memorySessionId}-${timestamp}-${Math.random()}`));
+    const id = hashCode(`${memorySessionId}-${timestamp}-${Math.random()}`);
 
     // Build conversation-style messages for mem0
     const contentParts: string[] = [];
@@ -225,7 +226,7 @@ export class Mem0Provider implements MemoryProvider, SearchProvider {
     overrideTimestampEpoch?: number
   ): StoreSummaryResult {
     const timestamp = overrideTimestampEpoch ?? Date.now();
-    const id = Math.abs(this.hashCode(`${memorySessionId}-summary-${timestamp}`));
+    const id = hashCode(`${memorySessionId}-summary-${timestamp}`);
 
     const contentParts: string[] = [];
     if (summary.request) contentParts.push(`Request: ${summary.request}`);
@@ -315,15 +316,5 @@ export class Mem0Provider implements MemoryProvider, SearchProvider {
   }
 
   // ── Utility ────────────────────────────────────────────────────────
-
-  /** Simple hash code for generating numeric IDs from strings */
-  private hashCode(str: string): number {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32-bit integer
-    }
-    return hash;
-  }
+  // hashCode utility is imported from ./utils.ts
 }

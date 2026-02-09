@@ -6,6 +6,7 @@
  * - Provide centralized access to SessionStore and SessionSearch
  * - High-level database operations
  * - ChromaSync integration
+ * - Memory provider abstraction (optional - defaults to direct SQLite)
  */
 
 import { SessionStore } from '../sqlite/SessionStore.js';
@@ -13,11 +14,15 @@ import { SessionSearch } from '../sqlite/SessionSearch.js';
 import { ChromaSync } from '../sync/ChromaSync.js';
 import { logger } from '../../utils/logger.js';
 import type { DBSession } from '../worker-types.js';
+import type { MemoryProvider, SearchProvider } from '../memory/MemoryProvider.js';
+import { createMemoryProviderFromEnv, type FullMemoryProvider } from '../memory/MemoryProviderFactory.js';
+import { SQLiteMemoryProvider } from '../memory/SQLiteMemoryProvider.js';
 
 export class DatabaseManager {
   private sessionStore: SessionStore | null = null;
   private sessionSearch: SessionSearch | null = null;
   private chromaSync: ChromaSync | null = null;
+  private memoryProvider: FullMemoryProvider | null = null;
 
   /**
    * Initialize database connection (once, stays open)
@@ -30,6 +35,18 @@ export class DatabaseManager {
     // Initialize ChromaSync (lazy - connects on first search, not at startup)
     this.chromaSync = new ChromaSync('claude-mem');
 
+    // Initialize memory provider based on configuration
+    // Defaults to SQLite, which wraps the same SessionStore/SessionSearch
+    this.memoryProvider = createMemoryProviderFromEnv();
+    if (this.memoryProvider instanceof SQLiteMemoryProvider) {
+      // For SQLite provider, skip separate initialization since we already have
+      // SessionStore and SessionSearch open. The provider will use its own connections.
+      await this.memoryProvider.initialize();
+    } else {
+      // For external providers (EverMemOS, mem0), initialize their connections
+      await this.memoryProvider.initialize();
+    }
+
     logger.info('DB', 'Database initialized');
   }
 
@@ -37,7 +54,13 @@ export class DatabaseManager {
    * Close database connection and cleanup all resources
    */
   async close(): Promise<void> {
-    // Close ChromaSync first (terminates uvx/python processes)
+    // Close memory provider first
+    if (this.memoryProvider) {
+      await this.memoryProvider.close();
+      this.memoryProvider = null;
+    }
+
+    // Close ChromaSync (terminates uvx/python processes)
     if (this.chromaSync) {
       await this.chromaSync.close();
       this.chromaSync = null;
@@ -82,6 +105,18 @@ export class DatabaseManager {
       throw new Error('ChromaSync not initialized');
     }
     return this.chromaSync;
+  }
+
+  /**
+   * Get the memory provider instance.
+   * Returns the configured memory provider (SQLite, EverMemOS, or mem0).
+   * Use this for product-neutral memory operations.
+   */
+  getMemoryProvider(): FullMemoryProvider {
+    if (!this.memoryProvider) {
+      throw new Error('Memory provider not initialized');
+    }
+    return this.memoryProvider;
   }
 
   // REMOVED: cleanupOrphanedSessions - violates "EVERYTHING SHOULD SAVE ALWAYS"

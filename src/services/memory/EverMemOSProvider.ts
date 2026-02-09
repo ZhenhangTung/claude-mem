@@ -28,6 +28,7 @@ import type {
 } from '../sqlite/types.js';
 import type { ObservationRecord, UserPromptRecord, LatestPromptResult } from '../../types/database.js';
 import { logger } from '../../utils/logger.js';
+import { hashCode } from './utils.js';
 
 /**
  * EverMemOS memory provider.
@@ -110,7 +111,7 @@ export class EverMemOSProvider implements MemoryProvider, SearchProvider {
     // Store synchronously via a blocking pattern for interface compatibility
     const timestamp = Date.now();
     // Use a hash of contentSessionId as numeric ID for interface compatibility
-    const id = Math.abs(this.hashCode(contentSessionId));
+    const id = hashCode(contentSessionId);
 
     // Fire-and-forget: store conversation metadata asynchronously
     this.request('POST', '/api/v1/memories/conversation-meta', {
@@ -153,7 +154,7 @@ export class EverMemOSProvider implements MemoryProvider, SearchProvider {
     overrideTimestampEpoch?: number
   ): StoreObservationResult {
     const timestamp = overrideTimestampEpoch ?? Date.now();
-    const id = Math.abs(this.hashCode(`${memorySessionId}-${timestamp}-${Math.random()}`));
+    const id = hashCode(`${memorySessionId}-${timestamp}-${Math.random()}`);
 
     // Build content from observation fields
     const contentParts: string[] = [];
@@ -218,7 +219,7 @@ export class EverMemOSProvider implements MemoryProvider, SearchProvider {
     overrideTimestampEpoch?: number
   ): StoreSummaryResult {
     const timestamp = overrideTimestampEpoch ?? Date.now();
-    const id = Math.abs(this.hashCode(`${memorySessionId}-summary-${timestamp}`));
+    const id = hashCode(`${memorySessionId}-summary-${timestamp}`);
 
     const contentParts: string[] = [];
     if (summary.request) contentParts.push(`Request: ${summary.request}`);
@@ -306,15 +307,5 @@ export class EverMemOSProvider implements MemoryProvider, SearchProvider {
   }
 
   // ── Utility ────────────────────────────────────────────────────────
-
-  /** Simple hash code for generating numeric IDs from strings */
-  private hashCode(str: string): number {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32-bit integer
-    }
-    return hash;
-  }
+  // hashCode utility is imported from ./utils.ts
 }
