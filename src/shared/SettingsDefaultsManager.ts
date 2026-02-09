@@ -55,6 +55,17 @@ export interface SettingsDefaults {
   // Exclusion Settings
   CLAUDE_MEM_EXCLUDED_PROJECTS: string;  // Comma-separated glob patterns for excluded project paths
   CLAUDE_MEM_FOLDER_MD_EXCLUDE: string;  // JSON array of folder paths to exclude from CLAUDE.md generation
+  // Memory Provider Configuration
+  CLAUDE_MEM_MEMORY_PROVIDER: string;  // 'sqlite' | 'evermemos' | 'mem0'
+  CLAUDE_MEM_EVERMEMOS_BASE_URL: string;
+  CLAUDE_MEM_EVERMEMOS_API_KEY: string;
+  CLAUDE_MEM_EVERMEMOS_ORG_ID: string;
+  CLAUDE_MEM_EVERMEMOS_SPACE_ID: string;
+  CLAUDE_MEM_MEM0_API_KEY: string;
+  CLAUDE_MEM_MEM0_BASE_URL: string;
+  CLAUDE_MEM_MEM0_ORG_ID: string;
+  CLAUDE_MEM_MEM0_PROJECT_ID: string;
+  CLAUDE_MEM_MEM0_USER_ID: string;
 }
 
 export class SettingsDefaultsManager {
@@ -104,6 +115,17 @@ export class SettingsDefaultsManager {
     // Exclusion Settings
     CLAUDE_MEM_EXCLUDED_PROJECTS: '',  // Comma-separated glob patterns for excluded project paths
     CLAUDE_MEM_FOLDER_MD_EXCLUDE: '[]',  // JSON array of folder paths to exclude from CLAUDE.md generation
+    // Memory Provider Configuration
+    CLAUDE_MEM_MEMORY_PROVIDER: 'sqlite',  // Default to built-in SQLite
+    CLAUDE_MEM_EVERMEMOS_BASE_URL: '',
+    CLAUDE_MEM_EVERMEMOS_API_KEY: '',
+    CLAUDE_MEM_EVERMEMOS_ORG_ID: '',
+    CLAUDE_MEM_EVERMEMOS_SPACE_ID: '',
+    CLAUDE_MEM_MEM0_API_KEY: '',
+    CLAUDE_MEM_MEM0_BASE_URL: '',  // Empty means hosted (api.mem0.ai)
+    CLAUDE_MEM_MEM0_ORG_ID: '',
+    CLAUDE_MEM_MEM0_PROJECT_ID: '',
+    CLAUDE_MEM_MEM0_USER_ID: '',
   };
 
   /**
